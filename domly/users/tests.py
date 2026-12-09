@@ -30,7 +30,7 @@ class NotificationTests(TestCase):
         )
         cls.listing = Listing.objects.create(
             owner=cls.user,
-            city=City.objects.get(slug="dushanbe"),
+            city=City.objects.get(slug="moscow"),
             deal_type=Listing.DealType.RENT,
             property_type=Listing.PropertyType.APARTMENT,
             status=Listing.Status.PUBLISHED,
@@ -468,7 +468,7 @@ class ProfileTests(TestCase):
             phone="+992900001131",
             password="SafePassword-934",
         )
-        city = City.objects.get(slug="dushanbe")
+        city = City.objects.get(slug="moscow")
         common = {
             "owner": cls.user,
             "city": city,
@@ -650,7 +650,7 @@ class AccountDeletionTests(TestCase):
             email="remaining@example.com",
             password="SafePassword-934",
         )
-        city = City.objects.get(slug="dushanbe")
+        city = City.objects.get(slug="moscow")
         cls.owned_listing = Listing.objects.create(
             owner=cls.user,
             city=city,
@@ -660,7 +660,7 @@ class AccountDeletionTests(TestCase):
             title="Объявление удаляемого пользователя",
             description="Описание",
             price="100000.00",
-            address="Душанбе",
+            address="Москва",
         )
         cls.other_listing = Listing.objects.create(
             owner=cls.other,
@@ -671,7 +671,7 @@ class AccountDeletionTests(TestCase):
             title="Объявление другого пользователя",
             description="Описание",
             price="3000.00",
-            address="Душанбе",
+            address="Москва",
         )
 
     def setUp(self):
@@ -792,7 +792,7 @@ class PublicProfileTests(TestCase):
             email="private-owner@example.com",
             password="SafePassword-934",
         )
-        city = City.objects.get(slug="dushanbe")
+        city = City.objects.get(slug="moscow")
         common = {
             "owner": cls.author,
             "city": city,
@@ -954,15 +954,15 @@ class LocalizationTests(TestCase):
         self.assertContains(page, "Search")
         self.assertContains(page, "Rent")
         self.assertContains(page, "Apartment")
-        self.assertContains(page, "Dushanbe")
-        self.assertContains(page, "Khujand")
+        self.assertContains(page, "Moscow")
+        self.assertContains(page, "Saint Petersburg")
         self.assertContains(page, "Privacy Policy")
         self.assertContains(page, "Terms of Use")
         self.assertContains(page, "Posting Rules")
         self.assertContains(page, 'data-enable-dark-label="Enable dark theme"')
         self.assertContains(page, 'data-enable-light-label="Enable light theme"')
-        self.assertContains(page, 'value="Худжанд"', html=False)
-        self.assertNotContains(page, ">Худжанд<", html=False)
+        self.assertContains(page, 'value="Санкт-Петербург"', html=False)
+        self.assertNotContains(page, ">Санкт-Петербург<", html=False)
 
     def test_language_switcher_can_change_language_repeatedly(self):
         with translation.override("ru"):
@@ -1037,8 +1037,8 @@ class LocalizationTests(TestCase):
         self.assertContains(response, 'fill="#198a3b"')
 
         catalog = self.client.get(tajik_catalog)
-        self.assertContains(catalog, "Хуҷанд")
-        self.assertContains(catalog, "Кӯлоб")
+        self.assertContains(catalog, "Қазон")
+        self.assertContains(catalog, "Санкт-Петербург")
         self.assertContains(catalog, "Ҷустуҷӯ")
         self.assertContains(catalog, "Навтарин")
         self.assertContains(catalog, "Арзонтарин")

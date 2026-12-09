@@ -34,8 +34,8 @@ class LocationTests(TestCase):
             phone="+992900000090",
             password="test-password-123",
         )
-        cls.dushanbe = City.objects.get(slug="dushanbe")
-        cls.khujand = City.objects.get(slug="khujand")
+        cls.moscow = City.objects.get(slug="moscow")
+        cls.petersburg = City.objects.get(slug="saint-petersburg")
 
     def setUp(self):
         translation.activate("ru")
@@ -43,7 +43,7 @@ class LocationTests(TestCase):
     def test_map_uses_default_city(self):
         response = self.client.get(reverse("city_map"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Душанбе")
+        self.assertContains(response, "Москва")
         self.assertContains(response, 'id="city-map"', html=False)
         self.assertContains(response, 'class="relative z-0', html=False)
         self.assertContains(response, "map.attributionControl.setPrefix(false)")
@@ -52,38 +52,57 @@ class LocationTests(TestCase):
     def test_city_selection_is_saved_in_session(self):
         response = self.client.post(
             reverse("set_city"),
-            {"city": "Худжанд", "next": reverse("city_map")},
+            {"city": "Санкт-Петербург", "next": reverse("city_map")},
         )
         self.assertRedirects(response, reverse("city_map"))
-        self.assertEqual(self.client.session["selected_city"], "Худжанд")
+        self.assertEqual(self.client.session["selected_city"], "Санкт-Петербург")
 
         response = self.client.get(reverse("city_map"))
-        self.assertContains(response, "Худжанд")
+        self.assertContains(response, "Санкт-Петербург")
 
     def test_catalog_city_selection_uses_stable_localized_city_url(self):
         with translation.override("en"):
             catalog_url = reverse("listing_list")
             set_city_url = reverse("set_city")
-            khujand_url = reverse(
-                "city_listings", kwargs={"city_slug": self.khujand.slug}
+            petersburg_url = reverse(
+                "city_listings", kwargs={"city_slug": self.petersburg.slug}
             )
 
         response = self.client.post(
             set_city_url,
-            {"city": self.khujand.name, "next": catalog_url},
+            {"city": self.petersburg.name, "next": catalog_url},
         )
 
-        self.assertRedirects(response, khujand_url)
-        self.assertEqual(self.client.session["selected_city"], self.khujand.name)
+        self.assertRedirects(response, petersburg_url)
+        self.assertEqual(self.client.session["selected_city"], self.petersburg.name)
 
     def test_unknown_city_is_rejected(self):
         response = self.client.post(reverse("set_city"), {"city": "Неизвестный"})
         self.assertEqual(response.status_code, 400)
 
+    def test_legacy_city_is_inactive_and_session_falls_back_to_moscow(self):
+        self.assertFalse(City.objects.get(slug="dushanbe").is_active)
+        session = self.client.session
+        session["selected_city"] = "Душанбе"
+        session.save()
+        response = self.client.get(reverse("city_map"))
+        self.assertEqual(response.context["map_city_name"], "Москва")
+        self.assertNotContains(response, "Душанбе")
+
+    def test_search_recognizes_piter_and_multiword_city_names(self):
+        cities = ("Москва", "Санкт-Петербург", "Нижний Новгород")
+        for query, expected in (
+            ("снять квартиру в Питере", "Санкт-Петербург"),
+            ("дом в Нижнем Новгороде", "Нижний Новгород"),
+            ("двушка в Москве", "Москва"),
+        ):
+            with self.subTest(query=query):
+                self.assertEqual(parse_search_query(query, cities).city_name, expected)
+
     def test_geocode_endpoint_requires_login(self):
         response = self.client.get(
             reverse("geocode_location"),
-            {"city": "Душанбе", "address": "Улица Рудаки, 20"},
+            {"city": "Москва", "address": "Улица Рудаки, 20"},
         )
 
         self.assertEqual(response.status_code, 302)
@@ -102,7 +121,7 @@ class LocationTests(TestCase):
                     geocode_url = reverse("geocode_location")
                 response = self.client.get(
                     geocode_url,
-                    {"city": self.dushanbe.name, "address": "1"},
+                    {"city": self.moscow.name, "address": "1"},
                 )
 
                 self.assertEqual(response.status_code, 400)
@@ -111,28 +130,28 @@ class LocationTests(TestCase):
     @patch("listings.views.geocode_address")
     def test_geocode_endpoint_returns_address_coordinates(self, geocode):
         geocode.return_value = {
-            "latitude": 38.5701,
-            "longitude": 68.7899,
-            "display_name": "20, улица Рудаки, Душанбе, Таджикистан",
+            "latitude": 55.7561,
+            "longitude": 37.6189,
+            "display_name": "20, улица Рудаки, Москва, Россия",
         }
         self.client.force_login(self.owner)
 
         response = self.client.get(
             reverse("geocode_location"),
-            {"city": "Душанбе", "address": "Улица Рудаки, 20"},
+            {"city": "Москва", "address": "Улица Рудаки, 20"},
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["latitude"], 38.5701)
+        self.assertEqual(response.json()["latitude"], 55.7561)
         geocode.assert_called_once_with(
-            city=self.dushanbe,
+            city=self.moscow,
             address="Улица Рудаки, 20",
         )
 
     def test_map_shows_only_published_listings_with_coordinates_in_city(self):
         mapped = Listing.objects.create(
             owner=self.owner,
-            city=self.dushanbe,
+            city=self.moscow,
             deal_type=Listing.DealType.SALE,
             property_type=Listing.PropertyType.APARTMENT,
             status=Listing.Status.PUBLISHED,
@@ -140,12 +159,12 @@ class LocationTests(TestCase):
             description="Подробное описание квартиры с точным местом на карте.",
             price=Decimal("480000.00"),
             address="Улица Рудаки, 20",
-            latitude=Decimal("38.570000"),
-            longitude=Decimal("68.790000"),
+            latitude=Decimal("55.756000"),
+            longitude=Decimal("37.618000"),
         )
         Listing.objects.create(
             owner=self.owner,
-            city=self.dushanbe,
+            city=self.moscow,
             deal_type=Listing.DealType.SALE,
             property_type=Listing.PropertyType.APARTMENT,
             status=Listing.Status.PUBLISHED,
@@ -156,7 +175,7 @@ class LocationTests(TestCase):
         )
         Listing.objects.create(
             owner=self.owner,
-            city=self.dushanbe,
+            city=self.moscow,
             deal_type=Listing.DealType.RENT,
             property_type=Listing.PropertyType.APARTMENT,
             status=Listing.Status.DRAFT,
@@ -164,8 +183,8 @@ class LocationTests(TestCase):
             description="Черновик не должен быть доступен на публичной карте.",
             price=Decimal("3500.00"),
             address="Улица Сомони, 7",
-            latitude=Decimal("38.580000"),
-            longitude=Decimal("68.800000"),
+            latitude=Decimal("55.760000"),
+            longitude=Decimal("37.620000"),
         )
 
         response = self.client.get(reverse("city_map"))
@@ -181,7 +200,7 @@ class LocationTests(TestCase):
 
         focused_response = self.client.get(
             reverse("city_map"),
-            {"city": "Душанбе", "listing": mapped.public_id},
+            {"city": "Москва", "listing": mapped.public_id},
         )
         self.assertEqual(
             focused_response.context["focused_listing_id"],
@@ -191,23 +210,23 @@ class LocationTests(TestCase):
     def test_map_city_query_does_not_change_session_city(self):
         listing = Listing.objects.create(
             owner=self.owner,
-            city=self.khujand,
+            city=self.petersburg,
             deal_type=Listing.DealType.RENT,
             property_type=Listing.PropertyType.HOUSE,
             status=Listing.Status.PUBLISHED,
-            title="Дом на карте Худжанда",
-            description="Просторный дом с точными координатами в Худжанде.",
+            title="Дом на карте Санкт-Петербурга",
+            description="Просторный дом с точными координатами в Санкт-Петербурге.",
             price=Decimal("6000.00"),
             address="Проспект Исмоили Сомони",
-            latitude=Decimal("40.285000"),
-            longitude=Decimal("69.625000"),
+            latitude=Decimal("59.935000"),
+            longitude=Decimal("30.336000"),
         )
 
-        response = self.client.get(reverse("city_map"), {"city": "Худжанд"})
+        response = self.client.get(reverse("city_map"), {"city": "Санкт-Петербург"})
 
         self.assertContains(response, listing.title)
-        self.assertEqual(response.context["map_city_name"], "Худжанд")
-        self.assertEqual(get_selected_city(response.wsgi_request), "Душанбе")
+        self.assertEqual(response.context["map_city_name"], "Санкт-Петербург")
+        self.assertEqual(get_selected_city(response.wsgi_request), "Москва")
 
 
 @override_settings(
@@ -218,7 +237,7 @@ class LocationTests(TestCase):
 class GeocodingServiceTests(TestCase):
     def setUp(self):
         cache.clear()
-        self.city = City.objects.get(slug="dushanbe")
+        self.city = City.objects.get(slug="moscow")
 
     @staticmethod
     def provider_response(payload):
@@ -232,9 +251,9 @@ class GeocodingServiceTests(TestCase):
         response = self.provider_response(
             [
                 {
-                    "lat": "38.570100",
-                    "lon": "68.789900",
-                    "display_name": "20, улица Рудаки, Душанбе, Таджикистан",
+                    "lat": "55.756100",
+                    "lon": "37.618900",
+                    "display_name": "20, улица Рудаки, Москва, Россия",
                 }
             ]
         )
@@ -244,10 +263,10 @@ class GeocodingServiceTests(TestCase):
         second = geocode_address(city=self.city, address="Улица Рудаки, 20")
 
         self.assertEqual(first, second)
-        self.assertEqual(first["latitude"], 38.5701)
-        self.assertEqual(first["longitude"], 68.7899)
+        self.assertEqual(first["latitude"], 55.7561)
+        self.assertEqual(first["longitude"], 37.6189)
         request = urlopen.call_args.args[0]
-        self.assertIn("countrycodes=tj", request.full_url)
+        self.assertIn("countrycodes=ru", request.full_url)
         self.assertIn("limit=5", request.full_url)
         self.assertIn("viewbox=", request.full_url)
         self.assertEqual(request.get_header("User-agent"), "Domly tests")
@@ -260,7 +279,7 @@ class GeocodingServiceTests(TestCase):
         urlopen,
         reserve_provider_request,
     ):
-        khujand = City.objects.get(slug="khujand")
+        petersburg = City.objects.get(slug="saint-petersburg")
         urlopen.side_effect = [
             self.provider_response([]),
             self.provider_response([]),
@@ -269,30 +288,30 @@ class GeocodingServiceTests(TestCase):
                     {
                         "lat": "39.150000",
                         "lon": "68.550000",
-                        "display_name": "Трасса Душанбе — Худжанд, Айни",
+                        "display_name": "Трасса Москва — Санкт-Петербург, Айни",
                         "class": "highway",
                         "addresstype": "road",
                         "address": {"county": "Ноҳияи Айнӣ"},
                     },
                     {
-                        "lat": "40.291000",
-                        "lon": "69.631000",
-                        "display_name": "кӯчаи Айнӣ, Шаҳри Хуҷанд, Тоҷикистон",
+                        "lat": "59.941000",
+                        "lon": "30.331000",
+                        "display_name": "улица Айни, Санкт-Петербург, Россия",
                         "class": "highway",
                         "addresstype": "residential",
-                        "address": {"city": "Шаҳри Хуҷанд"},
+                        "address": {"city": "Санкт-Петербург"},
                     },
                 ]
             ),
         ]
 
         result = geocode_address(
-            city=khujand,
+            city=petersburg,
             address="Улица Садриддина Айни, 12",
         )
 
-        self.assertEqual(result["latitude"], 40.291)
-        self.assertEqual(result["longitude"], 69.631)
+        self.assertEqual(result["latitude"], 59.941)
+        self.assertEqual(result["longitude"], 30.331)
         queries = [
             parse_qs(urlparse(call.args[0].full_url).query)["q"][0]
             for call in urlopen.call_args_list
@@ -300,9 +319,9 @@ class GeocodingServiceTests(TestCase):
         self.assertEqual(
             queries,
             [
-                "Улица Садриддина Айни, 12, Худжанд, Таджикистан",
-                "Садриддина Айни, Худжанд",
-                "Айни, Худжанд",
+                "Улица Садриддина Айни, 12, Санкт-Петербург, Россия",
+                "Садриддина Айни, Санкт-Петербург",
+                "Айни, Санкт-Петербург",
             ],
         )
         self.assertEqual(reserve_provider_request.call_count, 3)
@@ -397,28 +416,28 @@ class HelpPageTests(TestCase):
 class SmartSearchParserTests(TestCase):
     def test_natural_query_extracts_property_rooms_price_and_city(self):
         intent = parse_search_query(
-            "двушка до 5000 в Душанбе",
-            ("Душанбе", "Худжанд"),
+            "двушка до 5000 в Москве",
+            ("Москва", "Санкт-Петербург"),
         )
 
         self.assertEqual(intent.property_type, Listing.PropertyType.APARTMENT)
         self.assertEqual(intent.rooms, 2)
         self.assertEqual(intent.max_price, Decimal("5000"))
-        self.assertEqual(intent.city_name, "Душанбе")
+        self.assertEqual(intent.city_name, "Москва")
         self.assertEqual(intent.text_tokens, ())
 
     def test_query_understands_deal_synonyms_typos_and_transliteration(self):
-        sale = parse_search_query("купить дом в Худжанд", ("Душанбе", "Худжанд"))
-        typo = parse_search_query("квартираа в цэнтре", ("Душанбе",))
-        latin = parse_search_query("kvartira v Dushanbe", ("Душанбе",))
+        sale = parse_search_query("купить дом в Санкт-Петербург", ("Москва", "Санкт-Петербург"))
+        typo = parse_search_query("квартираа в цэнтре", ("Москва",))
+        latin = parse_search_query("kvartira v Moscow", ("Москва",))
 
         self.assertEqual(sale.deal_type, Listing.DealType.SALE)
         self.assertEqual(sale.property_type, Listing.PropertyType.HOUSE)
-        self.assertEqual(sale.city_name, "Худжанд")
+        self.assertEqual(sale.city_name, "Санкт-Петербург")
         self.assertEqual(typo.property_type, Listing.PropertyType.APARTMENT)
         self.assertIn("цэнтре", typo.text_tokens)
         self.assertEqual(latin.property_type, Listing.PropertyType.APARTMENT)
-        self.assertEqual(latin.city_name, "Душанбе")
+        self.assertEqual(latin.city_name, "Москва")
 
 
 class ListingListTests(TestCase):
@@ -436,8 +455,8 @@ class ListingListTests(TestCase):
             email="catalog-viewer@example.com",
             password="test-password-123",
         )
-        dushanbe = City.objects.get(slug="dushanbe")
-        khujand = City.objects.get(slug="khujand")
+        moscow = City.objects.get(slug="moscow")
+        petersburg = City.objects.get(slug="saint-petersburg")
         common = {
             "owner": cls.user,
             "deal_type": Listing.DealType.RENT,
@@ -447,7 +466,7 @@ class ListingListTests(TestCase):
         }
         cls.published = Listing.objects.create(
             **common,
-            city=dushanbe,
+            city=moscow,
             title="Квартира в центре",
             price=Decimal("400000.00"),
             rooms=2,
@@ -458,7 +477,7 @@ class ListingListTests(TestCase):
         )
         cls.cheaper = Listing.objects.create(
             **common,
-            city=dushanbe,
+            city=moscow,
             title="Недорогая квартира",
             price=Decimal("250000.00"),
             rooms=1,
@@ -469,22 +488,22 @@ class ListingListTests(TestCase):
         )
         cls.sale_listing = Listing.objects.create(
             **{**common, "deal_type": Listing.DealType.SALE},
-            city=dushanbe,
+            city=moscow,
             title="Квартира на продажу",
             price=Decimal("500000.00"),
             status=Listing.Status.PUBLISHED,
         )
         cls.draft = Listing.objects.create(
             **common,
-            city=dushanbe,
+            city=moscow,
             title="Скрытый черновик",
             price=Decimal("100000.00"),
             status=Listing.Status.DRAFT,
         )
         cls.other_city = Listing.objects.create(
             **common,
-            city=khujand,
-            title="Квартира в Худжанде",
+            city=petersburg,
+            title="Квартира в Санкт-Петербурге",
             price=Decimal("300000.00"),
             status=Listing.Status.PUBLISHED,
         )
@@ -549,7 +568,7 @@ class ListingListTests(TestCase):
     def test_smart_search_applies_rooms_price_and_city_from_query(self):
         matching = Listing.objects.create(
             owner=self.user,
-            city=City.objects.get(slug="dushanbe"),
+            city=City.objects.get(slug="moscow"),
             deal_type=Listing.DealType.RENT,
             property_type=Listing.PropertyType.APARTMENT,
             status=Listing.Status.PUBLISHED,
@@ -574,12 +593,12 @@ class ListingListTests(TestCase):
 
         response = self.client.get(
             reverse("listing_list"),
-            {"q": "двушка до 5000 в Душанбе"},
+            {"q": "двушка до 5000 в Москве"},
         )
 
         self.assertContains(response, matching.title)
         self.assertNotContains(response, too_expensive.title)
-        self.assertEqual(response.context["result_city"], "Душанбе")
+        self.assertEqual(response.context["result_city"], "Москва")
         self.assertEqual(response.context["sort"], "relevance")
         self.assertContains(response, "Поняли запрос")
 
@@ -600,11 +619,11 @@ class ListingListTests(TestCase):
     def test_query_can_override_city_and_default_property_type(self):
         house = Listing.objects.create(
             owner=self.user,
-            city=City.objects.get(slug="khujand"),
+            city=City.objects.get(slug="saint-petersburg"),
             deal_type=Listing.DealType.SALE,
             property_type=Listing.PropertyType.HOUSE,
             status=Listing.Status.PUBLISHED,
-            title="Дом в центре Худжанда",
+            title="Дом в центре Санкт-Петербурга",
             description="Просторный дом для семьи в удобном районе города.",
             price=Decimal("700000.00"),
             address="Проспект Исмоили Сомони",
@@ -612,13 +631,13 @@ class ListingListTests(TestCase):
 
         response = self.client.get(
             reverse("listing_list"),
-            {"q": "купить дом в Худжанд"},
+            {"q": "купить дом в Санкт-Петербург"},
         )
 
         self.assertContains(response, house.title)
         self.assertEqual(response.context["deal_type"], Listing.DealType.SALE)
         self.assertEqual(response.context["property_type"], Listing.PropertyType.HOUSE)
-        self.assertEqual(response.context["result_city"], "Худжанд")
+        self.assertEqual(response.context["result_city"], "Санкт-Петербург")
 
     def test_price_sorting_is_applied(self):
         response = self.client.get(reverse("listing_list"), {"sort": "price_asc"})
@@ -667,17 +686,17 @@ class ListingListTests(TestCase):
     def test_mobile_city_filter_changes_results_without_changing_session_city(self):
         response = self.client.get(
             reverse("listing_list"),
-            {"city": "Худжанд"},
+            {"city": "Санкт-Петербург"},
         )
-        expected_url = reverse("city_listings", kwargs={"city_slug": "khujand"})
+        expected_url = reverse("city_listings", kwargs={"city_slug": "saint-petersburg"})
         self.assertRedirects(response, expected_url)
         response = self.client.get(expected_url)
 
         self.assertContains(response, self.other_city.title)
         self.assertNotContains(response, self.published.title)
-        self.assertEqual(response.context["result_city"], "Худжанд")
-        self.assertEqual(get_selected_city(response.wsgi_request), "Душанбе")
-        self.assertContains(response, '<option value="Худжанд" selected>Худжанд</option>', html=True)
+        self.assertEqual(response.context["result_city"], "Санкт-Петербург")
+        self.assertEqual(get_selected_city(response.wsgi_request), "Москва")
+        self.assertContains(response, '<option value="Санкт-Петербург" selected>Санкт-Петербург</option>', html=True)
 
     def test_authenticated_user_sees_saved_favorite_state(self):
         Favorite.objects.create(user=self.viewer, listing=self.published)
@@ -697,9 +716,9 @@ class ListingModelTests(TestCase):
             password="test-password-123",
         )
         cls.city, _ = City.objects.update_or_create(
-            slug="dushanbe",
+            slug="moscow",
             defaults={
-                "name": "Душанбе",
+                "name": "Москва",
                 "latitude": Decimal("38.559800"),
                 "longitude": Decimal("68.787000"),
             },
@@ -760,7 +779,7 @@ class ListingImageProcessingTests(TestCase):
         )
         cls.listing = Listing.objects.create(
             owner=owner,
-            city=City.objects.get(slug="dushanbe"),
+            city=City.objects.get(slug="moscow"),
             deal_type=Listing.DealType.SALE,
             property_type=Listing.PropertyType.APARTMENT,
             title="Объявление с оптимизированной фотографией",
@@ -822,7 +841,7 @@ class ListingPublicationTests(TestCase):
             phone="+992900000002",
             password="test-password-123",
         )
-        cls.city = City.objects.get(slug="dushanbe")
+        cls.city = City.objects.get(slug="moscow")
 
     def setUp(self):
         translation.activate("ru")
@@ -853,8 +872,8 @@ class ListingPublicationTests(TestCase):
             "price": "450000.00",
             "currency": Listing.Currency.TJS,
             "address": "Улица Рудаки, 10",
-            "latitude": "38.570000",
-            "longitude": "68.790000",
+            "latitude": "55.756000",
+            "longitude": "37.618000",
             "rooms": "2",
             "area": "68.50",
             "floor": "7",
@@ -957,8 +976,8 @@ class ListingPublicationTests(TestCase):
         listing = Listing.objects.get()
         self.assertEqual(listing.status, Listing.Status.PENDING)
         self.assertIsNotNone(listing.submitted_at)
-        self.assertEqual(listing.latitude, Decimal("38.570000"))
-        self.assertEqual(listing.longitude, Decimal("68.790000"))
+        self.assertEqual(listing.latitude, Decimal("55.756000"))
+        self.assertEqual(listing.longitude, Decimal("37.618000"))
         self.assertEqual(ListingImage.objects.filter(listing=listing).count(), 1)
 
     def test_publication_requires_location_on_map(self):
@@ -1002,7 +1021,7 @@ class ListingDetailTests(TestCase):
             password="test-password-123",
             is_moderator=True,
         )
-        cls.city = City.objects.get(slug="dushanbe")
+        cls.city = City.objects.get(slug="moscow")
         common = {
             "owner": cls.owner,
             "city": cls.city,
@@ -1021,8 +1040,8 @@ class ListingDetailTests(TestCase):
             **common,
             title="Опубликованная квартира",
             status=Listing.Status.PUBLISHED,
-            latitude=Decimal("38.570000"),
-            longitude=Decimal("68.790000"),
+            latitude=Decimal("55.756000"),
+            longitude=Decimal("37.618000"),
         )
         ListingImage.objects.create(
             listing=cls.published,
@@ -1147,7 +1166,7 @@ class ModerationWorkflowTests(TestCase):
             password="test-password-123",
             is_moderator=True,
         )
-        cls.city = City.objects.get(slug="dushanbe")
+        cls.city = City.objects.get(slug="moscow")
         common = {
             "owner": cls.owner,
             "city": cls.city,
@@ -1311,7 +1330,7 @@ class ListingReportTests(TestCase):
         )
         cls.listing = Listing.objects.create(
             owner=cls.owner,
-            city=City.objects.get(slug="dushanbe"),
+            city=City.objects.get(slug="moscow"),
             deal_type=Listing.DealType.RENT,
             property_type=Listing.PropertyType.APARTMENT,
             status=Listing.Status.PUBLISHED,
@@ -1428,7 +1447,7 @@ class ModerationBlockTests(TestCase):
         )
         cls.listing = Listing.objects.create(
             owner=cls.owner,
-            city=City.objects.get(slug="dushanbe"),
+            city=City.objects.get(slug="moscow"),
             deal_type=Listing.DealType.RENT,
             property_type=Listing.PropertyType.APARTMENT,
             status=Listing.Status.PUBLISHED,
@@ -1560,7 +1579,7 @@ class ListingEditTests(TestCase):
             email="edit-outsider@example.com",
             password="test-password-123",
         )
-        cls.city = City.objects.get(slug="dushanbe")
+        cls.city = City.objects.get(slug="moscow")
         cls.listing = Listing.objects.create(
             owner=cls.owner,
             city=cls.city,
@@ -1682,7 +1701,7 @@ class ListingLifecycleTests(TestCase):
             email="lifecycle-outsider@example.com",
             password="test-password-123",
         )
-        cls.city = City.objects.get(slug="dushanbe")
+        cls.city = City.objects.get(slug="moscow")
         common = {
             "owner": cls.owner,
             "city": cls.city,
@@ -1853,7 +1872,7 @@ class FavoriteTests(TestCase):
             email="favorite-user@example.com",
             password="test-password-123",
         )
-        cls.city = City.objects.get(slug="dushanbe")
+        cls.city = City.objects.get(slug="moscow")
         common = {
             "owner": cls.owner,
             "city": cls.city,
@@ -1912,7 +1931,7 @@ class SeoAndLegalTests(TestCase):
             email="seo-owner@example.com",
             password="test-password-123",
         )
-        cls.city = City.objects.get(slug="dushanbe")
+        cls.city = City.objects.get(slug="moscow")
         common = {
             "owner": cls.owner,
             "city": cls.city,
@@ -1988,7 +2007,7 @@ class SeoAndLegalTests(TestCase):
         )
 
         self.assertContains(response, '<meta property="og:type" content="article">')
-        self.assertContains(response, "Квартира для SEO — Душанбе | Domly")
+        self.assertContains(response, "Квартира для SEO — Москва | Domly")
         self.assertContains(response, "Подробное описание квартиры")
         self.assertContains(
             response,
@@ -2015,13 +2034,13 @@ class SeoAndLegalTests(TestCase):
         self.assertEqual(self.client.get("/city/not-a-city/").status_code, 404)
 
     def test_city_filter_redirects_to_the_selected_city_page(self):
-        khujand = City.objects.get(slug="khujand")
+        petersburg = City.objects.get(slug="saint-petersburg")
         response = self.client.get(
             reverse("city_listings", kwargs={"city_slug": self.city.slug}),
-            {"city": khujand.name, "sort": "price_asc"},
+            {"city": petersburg.name, "sort": "price_asc"},
         )
 
-        expected = reverse("city_listings", kwargs={"city_slug": khujand.slug})
+        expected = reverse("city_listings", kwargs={"city_slug": petersburg.slug})
         self.assertRedirects(response, f"{expected}?sort=price_asc")
 
     def test_listing_has_reciprocal_language_links(self):
@@ -2091,9 +2110,9 @@ class SeoAndLegalTests(TestCase):
         self.assertIn(f"https://domly.site{self.published.get_absolute_url()}", content)
         self.assertNotIn(str(self.pending.public_id), content)
         self.assertIn("https://domly.site/privacy/", content)
-        self.assertIn("https://domly.site/city/dushanbe/", content)
-        self.assertIn("https://domly.site/tg/city/dushanbe/", content)
-        self.assertIn("https://domly.site/en/city/dushanbe/", content)
+        self.assertIn("https://domly.site/city/moscow/", content)
+        self.assertIn("https://domly.site/tg/city/moscow/", content)
+        self.assertIn("https://domly.site/en/city/moscow/", content)
         self.assertIn('hreflang="x-default"', content)
 
     def test_robots_references_sitemap_and_blocks_private_sections(self):

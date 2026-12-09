@@ -77,7 +77,7 @@ class WorkingChatTests(TestCase):
         )
         cls.listing = Listing.objects.create(
             owner=cls.owner,
-            city=City.objects.get(slug="dushanbe"),
+            city=City.objects.get(slug="moscow"),
             deal_type=Listing.DealType.RENT,
             property_type=Listing.PropertyType.APARTMENT,
             status=Listing.Status.PUBLISHED,

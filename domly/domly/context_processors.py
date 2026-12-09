@@ -57,7 +57,7 @@ def seo(request):
         "canonical_url": request.build_absolute_uri(request.path),
         "seo_title": _("Domly — аренда и продажа недвижимости"),
         "seo_description": _(
-            "Объявления об аренде и продаже недвижимости в Таджикистане. "
+            "Объявления об аренде и продаже недвижимости в России. "
             "Ищите квартиры, дома, комнаты и участки напрямую от владельцев."
         ),
         "seo_robots": "index,follow" if is_indexable else "noindex,nofollow",

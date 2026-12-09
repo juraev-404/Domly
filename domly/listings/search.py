@@ -49,6 +49,12 @@ ROOM_WORDS = {
     "четырехкомнатная": 4, "четырёхкомнатная": 4,
 }
 
+CITY_ALIASES = {
+    "Москва": ("москве", "москву", "moscow"),
+    "Санкт-Петербург": ("санкт-петербурге", "петербурге", "петербург", "питер", "питере", "спб", "saint petersburg"),
+    "Нижний Новгород": ("нижнем новгороде", "nizhny novgorod"),
+}
+
 STOP_WORDS = {
     "в", "на", "и", "или", "с", "для", "по", "из", "у", "около", "рядом",
     "the", "a", "an", "in", "at", "with", "for", "near",
@@ -152,19 +158,28 @@ def parse_search_query(query, city_names=()):
         property_type = property_type or Listing.PropertyType.APARTMENT
         consumed.add(room_match.group(1))
 
+    best_city_match = (0, 0.0)
     for candidate in city_names:
-        city_variants = (normalize_text(candidate), transliterate(candidate))
-        for token in tokens:
-            if any(
-                token == variant
-                or (len(token) >= 4 and SequenceMatcher(None, token, variant).ratio() >= 0.76)
-                for variant in city_variants
-            ):
-                city_name = candidate
-                consumed.add(token)
-                break
-        if city_name:
-            break
+        names = (candidate, *CITY_ALIASES.get(candidate, ()))
+        for name in names:
+            for variant in {_tokens(name), _tokens(transliterate(name))}:
+                for start in range(len(tokens) - len(variant) + 1):
+                    window = tuple(tokens[start:start + len(variant)])
+                    if window == variant:
+                        match = (len(variant), 1.0)
+                    elif len(variant) == 1 and len(window[0]) >= 4:
+                        ratio = SequenceMatcher(None, window[0], variant[0]).ratio()
+                        if ratio < 0.76:
+                            continue
+                        match = (0, ratio)
+                    else:
+                        continue
+                    if match > best_city_match:
+                        best_city_match = match
+                        city_name = candidate
+                        city_tokens = window
+    if city_name:
+        consumed.update(city_tokens)
 
     min_price = max_price = None
     between = re.search(r"\b(\d[\d ]{2,})\s*[-–]\s*(\d[\d ]{2,})\b", normalized)

@@ -20,7 +20,8 @@ GETTEXT_RE = re.compile(
 )
 SOURCE_DIRS = ("users", "listings", "chat", "domly")
 ALLOW_IDENTICAL = {
-    "tg": {"Бохтар", "Душанбе", "Истаравшан", "Тоҷикӣ", "м²"},
+    "tg": {"Москва", "Санкт-Петербург", "Новосибирск", "Екатеринбург",
+           "Нижний Новгород", "Краснодар", "Сочи", "Тоҷикӣ", "м²"},
 }
 INTERACTIVE_PYTHON_FILES = (
     "users/forms.py",

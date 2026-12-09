@@ -1872,3 +1872,35 @@ msgstr "Drafts and moderation"
 
 msgid "Язык и тема"
 msgstr "Language and theme"
+msgid "Москва"
+msgstr "Moscow"
+
+msgid "Санкт-Петербург"
+msgstr "Saint Petersburg"
+
+msgid "Новосибирск"
+msgstr "Novosibirsk"
+
+msgid "Екатеринбург"
+msgstr "Yekaterinburg"
+
+msgid "Казань"
+msgstr "Kazan"
+
+msgid "Нижний Новгород"
+msgstr "Nizhny Novgorod"
+
+msgid "Краснодар"
+msgstr "Krasnodar"
+
+msgid "Сочи"
+msgstr "Sochi"
+
+msgid "Например: двушка до 60000 в Москве"
+msgstr "For example: a two-room apartment under 60000 in Moscow"
+
+msgid "В строке поиска можно написать запрос обычными словами, например «двушка до 60000 в Москве». Domly попробует распознать город, тип, число комнат и цену."
+msgstr "You can search in everyday language, for example “a two-room apartment under 60000 in Moscow”. Domly will try to identify the city, property type, room count, and price."
+
+msgid "Объявления об аренде и продаже недвижимости в России. Ищите квартиры, дома, комнаты и участки напрямую от владельцев."
+msgstr "Real estate listings for rent and sale in Russia. Find apartments, houses, rooms, and land directly from owners."

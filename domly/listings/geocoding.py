@@ -59,7 +59,7 @@ def _search_queries(*, city, address):
     street_name = _TRAILING_HOUSE_RE.sub("", street_name).strip(" ,")
 
     candidates = [
-        f"{raw_address}, {city.name}, Таджикистан",
+        f"{raw_address}, {city.name}, Россия",
         f"{street_name}, {city.name}",
     ]
     words = street_name.split()
@@ -117,7 +117,7 @@ def _provider_search(*, city, query, wait):
             "format": "jsonv2",
             "addressdetails": 1,
             "limit": 5,
-            "countrycodes": "tj",
+            "countrycodes": "ru",
             "accept-language": "ru,tg,en",
             "layer": "address",
             "viewbox": (
@@ -216,7 +216,7 @@ def _select_result(*, city, payload, search_term):
 
 
 def geocode_address(*, city, address):
-    cache_source = f"v2:{city.pk}:{address.strip()}"
+    cache_source = f"v3:ru:{city.pk}:{address.strip()}"
     cache_key = "geocode:" + hashlib.sha256(
         cache_source.casefold().encode("utf-8")
     ).hexdigest()
