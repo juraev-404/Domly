@@ -15,13 +15,11 @@ INDEXABLE_URL_NAMES = {
 
 OG_LOCALES = {
     "ru": "ru_RU",
-    "tg": "tg_TJ",
     "en": "en_US",
 }
 
 LANGUAGE_NATIVE_NAMES = {
     "ru": "Русский",
-    "tg": "Тоҷикӣ",
     "en": "English",
 }
 

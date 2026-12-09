@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% load i18n location_tags %}
+{% load static i18n location_tags %}
 
 {% block title %}{% translate "Объявления на карте" %} — {{ map_city_name|city_label }} — Domly{% endblock %}
 
 {% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/domly-map.css' %}?v=1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
     .map-price-marker { background: transparent; border: 0; }
@@ -13,7 +14,7 @@
         white-space: nowrap;
         border: 2px solid white;
         border-radius: 9999px;
-        background: #000;
+        background: #14532d;
         color: #fff;
         padding: 5px 9px;
         font-size: 12px;
@@ -130,10 +131,11 @@
         [config.latitude, config.longitude],
         config.zoom
     );
+    mapElement.classList.add("domly-map");
     map.attributionControl.setPrefix(false);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
-        attribution: "&copy; OpenStreetMap contributors"
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     }).addTo(map);
 
     const markers = new Map();

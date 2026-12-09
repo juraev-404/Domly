@@ -48,6 +48,8 @@ class LocationTests(TestCase):
         self.assertContains(response, 'class="relative z-0', html=False)
         self.assertContains(response, "map.attributionControl.setPrefix(false)")
         self.assertContains(response, ".leaflet-control-attribution")
+        self.assertContains(response, "css/domly-map.css")
+        self.assertContains(response, "www.openstreetmap.org/copyright")
 
     def test_city_selection_is_saved_in_session(self):
         response = self.client.post(
@@ -126,7 +128,6 @@ class LocationTests(TestCase):
         self.client.force_login(self.owner)
         cases = {
             "en": "Enter a more specific address.",
-            "tg": "Нишонии дақиқтарро ворид кунед.",
         }
 
         for language, expected_error in cases.items():
@@ -400,7 +401,6 @@ class HelpPageTests(TestCase):
     def test_help_page_is_translated_to_english_and_tajik(self):
         cases = {
             "en": ("Domly Help Center", "How can we help?", "Safe transaction"),
-            "tg": ("Маркази кӯмаки Domly", "Чӣ гуна кӯмак карда метавонем?", "Муомилаи бехатар"),
         }
 
         for language, expected_texts in cases.items():
@@ -2059,8 +2059,6 @@ class SeoAndLegalTests(TestCase):
 
     def test_listing_has_reciprocal_language_links(self):
         russian_url = self.published.get_absolute_url()
-        with translation.override("tg"):
-            tajik_url = self.published.get_absolute_url()
         with translation.override("en"):
             english_url = self.published.get_absolute_url()
 
@@ -2072,7 +2070,7 @@ class SeoAndLegalTests(TestCase):
 
         self.assertContains(response, '<html lang="en" data-theme="light">', html=False)
         self.assertContains(response, f'hreflang="ru" href="https://domly.site{russian_url}"')
-        self.assertContains(response, f'hreflang="tg" href="https://domly.site{tajik_url}"')
+        self.assertNotContains(response, 'hreflang="tg"')
         self.assertContains(response, f'hreflang="en" href="https://domly.site{english_url}"')
         self.assertContains(response, f'hreflang="x-default" href="https://domly.site{russian_url}"')
         self.assertContains(
@@ -2125,7 +2123,7 @@ class SeoAndLegalTests(TestCase):
         self.assertNotIn(str(self.pending.public_id), content)
         self.assertIn("https://domly.site/privacy/", content)
         self.assertIn("https://domly.site/city/moscow/", content)
-        self.assertIn("https://domly.site/tg/city/moscow/", content)
+        self.assertNotIn("https://domly.site/tg/", content)
         self.assertIn("https://domly.site/en/city/moscow/", content)
         self.assertIn('hreflang="x-default"', content)
 
@@ -2141,7 +2139,7 @@ class SeoAndLegalTests(TestCase):
         self.assertIn("Allow: /", content)
         self.assertIn("Disallow: /auth/", content)
         self.assertIn("Disallow: /messages/", content)
-        self.assertIn("Disallow: /tg/messages/", content)
+        self.assertNotIn("Disallow: /tg/messages/", content)
         self.assertIn("Disallow: /en/messages/", content)
         self.assertIn("Sitemap: https://domly.site/sitemap.xml", content)
 

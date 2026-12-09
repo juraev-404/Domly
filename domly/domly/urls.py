@@ -22,14 +22,16 @@ from django.conf import settings
 from django.conf.urls.static import static
 
 from .sitemaps import sitemaps
-from .views import healthcheck, robots_txt
+from .views import healthcheck, legacy_tajik_redirect, robots_txt, set_public_language
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('robots.txt', robots_txt, name='robots_txt'),
     path('health/', healthcheck, name='healthcheck'),
     path('sitemap.xml', sitemap, {'sitemaps': sitemaps}, name='sitemap'),
-    path('i18n/', include('django.conf.urls.i18n')),
+    path('i18n/setlang/', set_public_language, name='set_language'),
+    path('tg/', legacy_tajik_redirect),
+    path('tg/<path:remaining_path>', legacy_tajik_redirect),
 ]
 
 urlpatterns += i18n_patterns(

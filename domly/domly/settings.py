@@ -129,13 +129,11 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/5.0/topics/i18n/
 
-# Russian is the source language. New interface strings should remain ready for
-# future Tajik (tg) and English (en) translation catalogs.
+# Russian is the source language; English is the other public locale.
 LANGUAGE_CODE = 'ru'
 
 LANGUAGES = [
     ('ru', _('Русский')),
-    ('tg', _('Тоҷикӣ')),
     ('en', _('English')),
 ]
 

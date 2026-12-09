@@ -697,12 +697,6 @@ class AccountDeletionTests(TestCase):
         self.assertContains(english, "Enter your username to confirm")
         self.assertContains(english_help, "Open the account deletion section")
 
-        with translation.override("tg"):
-            tajik = self.client.get(reverse("delete_account"))
-            tajik_help = self.client.get(reverse("help"))
-        self.assertContains(tajik, "Тамоман нест кардан")
-        self.assertContains(tajik, "Номи корбарии худро барои тасдиқ ворид кунед")
-        self.assertContains(tajik_help, "Дар профил бахши нест кардани аккаунтро кушоед")
 
     def test_delete_account_requires_correct_password_and_exact_username(self):
         wrong_password = self.client.post(
@@ -892,13 +886,6 @@ class LocalizationTests(TestCase):
                 "remember": "Remember me",
                 "error": "The sign-in details are incorrect.",
             },
-            "tg": {
-                "heading": "Воридшавӣ",
-                "identifier": "Номи корбарӣ ё почтаи электронӣ",
-                "password": "Рамз",
-                "remember": "Маро дар хотир нигоҳ дор",
-                "error": "Маълумоти воридшавӣ нодуруст аст.",
-            },
         }
 
         for language, expected in cases.items():
@@ -923,16 +910,15 @@ class LocalizationTests(TestCase):
         self.client.force_login(self.user)
         with translation.override("en"):
             english_profile_url = reverse("profile")
-        with translation.override("tg"):
-            tajik_create_url = reverse("create")
+            english_create_url = reverse("create")
 
         english_profile = self.client.get(english_profile_url)
         self.assertContains(english_profile, "Choose photo")
         self.assertContains(english_profile, "No photo selected")
 
-        tajik_create = self.client.get(tajik_create_url)
-        self.assertContains(tajik_create, "Интихоби аксҳо")
-        self.assertContains(tajik_create, "Аксҳо интихоб нашудаанд")
+        english_create = self.client.get(english_create_url)
+        self.assertContains(english_create, "css/domly-map.css")
+        self.assertContains(english_create, "map-drop-pin")
 
     def test_language_endpoint_persists_english_and_translates_navigation(self):
         with translation.override("ru"):
@@ -970,8 +956,6 @@ class LocalizationTests(TestCase):
             russian_home = reverse("listing_list")
         with translation.override("en"):
             english_home = reverse("listing_list")
-        with translation.override("tg"):
-            tajik_home = reverse("listing_list")
 
         page = self.client.get(russian_home)
         options = {
@@ -991,19 +975,7 @@ class LocalizationTests(TestCase):
             option["code"]: option["url"]
             for option in page.context["language_switch_options"]
         }
-        self.assertEqual(options["tg"], tajik_home)
-
-        response = self.client.post(
-            language_url,
-            {"language": "tg", "next": options["tg"]},
-        )
-        self.assertRedirects(response, tajik_home)
-
-        page = self.client.get(tajik_home)
-        options = {
-            option["code"]: option["url"]
-            for option in page.context["language_switch_options"]
-        }
+        self.assertEqual(set(options), {"ru", "en"})
         self.assertEqual(options["ru"], russian_home)
 
         response = self.client.post(
@@ -1012,38 +984,16 @@ class LocalizationTests(TestCase):
         )
         self.assertRedirects(response, russian_home)
 
-    def test_tajik_profile_has_triangle_mobile_switcher(self):
-        self.client.force_login(self.user)
-        with translation.override("ru"):
-            language_url = reverse("set_language")
-            russian_profile = reverse("profile")
-        with translation.override("tg"):
-            tajik_profile = reverse("profile")
-            tajik_catalog = reverse("listing_list")
-        self.client.post(
-            language_url,
-            {"language": "tg", "next": russian_profile},
-        )
+    def test_tajik_cannot_be_selected_and_old_urls_redirect(self):
+        self.client.cookies["django_language"] = "tg"
+        response = self.client.get("/", HTTP_ACCEPT_LANGUAGE="tg")
+        self.assertContains(response, '<html lang="ru" data-theme="light">')
+        self.assertNotContains(response, 'name="language" value="tg"')
 
-        response = self.client.get(tajik_profile)
-        self.assertContains(response, '<html lang="tg" data-theme="light">', html=False)
-        self.assertContains(response, "Маълумоти шахсӣ")
-        self.assertContains(response, "Захира кардани тағйирот")
-        self.assertContains(response, 'data-language-switcher="mobile"')
-        self.assertContains(response, 'data-enable-dark-label="Фаъол кардани реҷаи торик"')
-        self.assertContains(response, 'data-enable-light-label="Фаъол кардани реҷаи равшан"')
-        self.assertContains(response, 'data-theme-toggle', count=2)
-        self.assertContains(response, "grid-cols-2 grid-rows-2")
-        self.assertContains(response, 'fill="#198a3b"')
+        response = self.client.post(reverse("set_language"), {"language": "tg", "next": "/"})
+        self.assertEqual(response.status_code, 400)
+        self.assertNotIn("django_language", response.cookies)
 
-        catalog = self.client.get(tajik_catalog)
-        self.assertContains(catalog, "Қазон")
-        self.assertContains(catalog, "Санкт-Петербург")
-        self.assertContains(catalog, "Ҷустуҷӯ")
-        self.assertContains(catalog, "Навтарин")
-        self.assertContains(catalog, "Арзонтарин")
-        self.assertContains(catalog, "Қиматтарин")
-        self.assertContains(catalog, "Эълон додан")
-        self.assertContains(catalog, "Сиёсати махфият")
-        self.assertContains(catalog, "Созишномаи корбар")
-        self.assertContains(catalog, "Қоидаҳои нашр")
+        self.assertRedirects(self.client.get("/tg/"), "/", status_code=301)
+        self.assertRedirects(self.client.get("/tg/help/?from=old"), "/help/?from=old", status_code=301)
+        self.assertEqual(self.client.get("/tg//example.com").headers["Location"], "/example.com")

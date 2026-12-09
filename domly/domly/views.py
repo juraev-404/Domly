@@ -1,14 +1,31 @@
 import logging
+from urllib.parse import quote
 
 from django.core.cache import cache
 from django.db import connection
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse, HttpResponseBadRequest, HttpResponsePermanentRedirect, JsonResponse
 from django.conf import settings
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_safe
+from django.views.i18n import LANGUAGE_QUERY_PARAMETER, set_language
 
 
 logger = logging.getLogger(__name__)
+
+
+def set_public_language(request):
+    if request.method == "POST":
+        language = request.POST.get(LANGUAGE_QUERY_PARAMETER)
+        if language not in dict(settings.LANGUAGES):
+            return HttpResponseBadRequest()
+    return set_language(request)
+
+
+@require_safe
+def legacy_tajik_redirect(request, remaining_path=""):
+    target = "/" + quote(remaining_path.lstrip("/"), safe="/")
+    query = request.META.get("QUERY_STRING", "")
+    return HttpResponsePermanentRedirect(f"{target}?{query}" if query else target)
 
 
 @require_safe
