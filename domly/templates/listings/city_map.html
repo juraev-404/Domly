@@ -63,7 +63,7 @@
     {% endif %}
 
     <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div id="city-map" data-negotiable-label="{% translate 'торг' %}" class="relative z-0 h-[56vh] min-h-[400px] w-full overflow-hidden rounded-2xl border border-gray-200 bg-gray-200 shadow-sm md:h-[64vh] md:min-h-[520px]" aria-label="{% blocktranslate with city=map_city_name|city_label %}Карта объявлений города {{ city }}{% endblocktranslate %}"></div>
+        <div id="city-map" data-negotiable-label="{% translate 'торг' %}" class="relative z-0 h-[56vh] min-h-[400px] w-full overflow-hidden rounded-2xl border border-gray-200 bg-gray-200 shadow-sm md:h-[64vh] md:min-h-[520px]" aria-label="{% blocktranslate with city=map_city_name|city_of %}Карта объявлений города {{ city }}{% endblocktranslate %}"></div>
 
         <aside class="rounded-2xl bg-white p-4 shadow-sm lg:max-h-[64vh] lg:min-h-[520px] lg:overflow-y-auto">
             <div class="mb-4 flex items-center justify-between gap-3">
@@ -99,7 +99,7 @@
                 </div>
             {% else %}
                 <div class="rounded-xl bg-gray-50 p-5 text-sm text-gray-600">
-                    {% blocktranslate with city=map_city_name|city_label %}В городе {{ city }} пока нет опубликованных объявлений с точным местом на карте.{% endblocktranslate %}
+                    {% blocktranslate with city=map_city_name|city_in %}В городе {{ city }} пока нет опубликованных объявлений с точным местом на карте.{% endblocktranslate %}
                 </div>
             {% endif %}
 

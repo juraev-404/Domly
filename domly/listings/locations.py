@@ -1,4 +1,4 @@
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import get_language, gettext_lazy as _
 
 
 CITIES = {
@@ -28,6 +28,18 @@ CITY_LABELS = {
 DEFAULT_CITY = "Москва"
 CITY_SESSION_KEY = "selected_city"
 
+_RUSSIAN_CITY_CASES = {
+    # Prepositional (в Москве), genitive (карта Москвы).
+    "Москва": ("Москве", "Москвы"),
+    "Санкт-Петербург": ("Санкт-Петербурге", "Санкт-Петербурга"),
+    "Новосибирск": ("Новосибирске", "Новосибирска"),
+    "Екатеринбург": ("Екатеринбурге", "Екатеринбурга"),
+    "Казань": ("Казани", "Казани"),
+    "Нижний Новгород": ("Нижнем Новгороде", "Нижнего Новгорода"),
+    "Краснодар": ("Краснодаре", "Краснодара"),
+    "Сочи": ("Сочи", "Сочи"),
+}
+
 
 def get_selected_city(request):
     city = request.session.get(CITY_SESSION_KEY, DEFAULT_CITY)
@@ -40,3 +52,12 @@ def localize_city_name(city_name):
         return city_name
     canonical_name = str(city_name)
     return CITY_LABELS.get(canonical_name, canonical_name)
+
+
+def localize_city_case(city_name, case):
+    """Inflect display text in Russian; keep localized names in other languages."""
+    language = (get_language() or "ru").split("-", 1)[0]
+    forms = _RUSSIAN_CITY_CASES.get(str(city_name))
+    if language == "ru" and forms is not None:
+        return forms[{"prepositional": 0, "genitive": 1}[case]]
+    return localize_city_name(city_name)

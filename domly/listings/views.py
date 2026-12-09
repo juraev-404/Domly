@@ -28,7 +28,7 @@ from .forms import (
     ModerationRejectForm,
     ModerationUnblockForm,
 )
-from .locations import CITIES, CITY_SESSION_KEY, get_selected_city, localize_city_name
+from .locations import CITIES, CITY_SESSION_KEY, get_selected_city, localize_city_case, localize_city_name
 from .geocoding import GeocodingRateLimited, GeocodingUnavailable, geocode_address
 from .models import (
     City,
@@ -414,11 +414,11 @@ def listing_list(request, city_slug=None):
             "show_favorite_button": True,
             "next_page_query": next_page_query,
             "seo_title": _("Недвижимость в %(city)s — Domly")
-            % {"city": localize_city_name(result_city)},
+            % {"city": localize_city_case(result_city, "prepositional")},
             "seo_description": _(
                 "Актуальные объявления об аренде и продаже недвижимости в %(city)s. "
                 "Квартиры, дома, комнаты и участки на Domly."
-            ) % {"city": localize_city_name(result_city)},
+            ) % {"city": localize_city_case(result_city, "prepositional")},
             "seo_robots": "noindex,follow" if request.GET else "index,follow",
         },
     )

@@ -86,7 +86,7 @@
         </form>
 
         <div class="order-4 mt-2 flex min-w-[105px] shrink-0 items-center justify-end gap-2 text-base">
-            <a href="{% url 'city_map' %}" title="{% blocktranslate with city=selected_city|city_label %}Открыть карту города {{ city }}{% endblocktranslate %}" aria-label="{% blocktranslate with city=selected_city|city_label %}Открыть карту города {{ city }}{% endblocktranslate %}" class="flex h-7 w-7 shrink-0 items-center justify-center transition hover:text-gray-300">
+            <a href="{% url 'city_map' %}" title="{% blocktranslate with city=selected_city|city_of %}Открыть карту города {{ city }}{% endblocktranslate %}" aria-label="{% blocktranslate with city=selected_city|city_of %}Открыть карту города {{ city }}{% endblocktranslate %}" class="flex h-7 w-7 shrink-0 items-center justify-center transition hover:text-gray-300">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 -rotate-12 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M21.7 2.3a1 1 0 0 0-1.06-.23l-18 7a1 1 0 0 0 .08 1.89l7.24 2.42 2.42 7.24a1 1 0 0 0 .92.68h.04a1 1 0 0 0 .93-.61l7.66-17.33a1 1 0 0 0-.23-1.06ZM13.5 17.53l-1.77-5.3a1 1 0 0 0-.63-.63L5.8 9.83l13.3-5.17-5.6 12.87Z"></path>
                 </svg>

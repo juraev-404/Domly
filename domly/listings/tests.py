@@ -80,6 +80,20 @@ class LocationTests(TestCase):
         response = self.client.post(reverse("set_city"), {"city": "Неизвестный"})
         self.assertEqual(response.status_code, 400)
 
+    def test_catalog_inflects_city_only_in_russian_sentences(self):
+        for language, slug, heading in (
+            ("ru", "moscow", "Недвижимость в Москве"),
+            ("ru", "saint-petersburg", "Недвижимость в Санкт-Петербурге"),
+            ("ru", "nizhny-novgorod", "Недвижимость в Нижнем Новгороде"),
+            ("en", "moscow", "Property in Moscow"),
+        ):
+            with self.subTest(language=language, slug=slug):
+                with translation.override(language):
+                    url = reverse("city_listings", kwargs={"city_slug": slug})
+                response = self.client.get(url)
+                self.assertContains(response, heading + "</h1>", html=False)
+                self.assertEqual(response.context["seo_title"], heading + " — Domly")
+
     def test_legacy_city_is_inactive_and_session_falls_back_to_moscow(self):
         self.assertFalse(City.objects.get(slug="dushanbe").is_active)
         session = self.client.session
